@@ -1,7 +1,8 @@
 /* ==========================================================================
-   AVENTORIC — panel de administración (conectado a Supabase)
-   Autenticación: Supabase Auth (correo + contraseña).
-   Permisos: solo usuarios listados en la tabla "administradores".
+   AVENTORIC — panel de administración (Supabase Auth + base de datos + Storage)
+   - Acceso solo por invitación (correo) y verificación en dos pasos (TOTP).
+   - La seguridad real la imponen las políticas RLS de la base de datos:
+     este código solo muestra la interfaz.
    ========================================================================== */
 (() => {
     const CFG = window.AVENTORIC_CONFIG;
@@ -9,9 +10,17 @@
     const TIPOS = { comprar: 'Quiero comprar', vender: 'Quiero vender', proveedor: 'Busco un proveedor', representacion: 'Solicitar representación', aliado: 'Ofrecer una alianza', tecnologia: 'Requiero tecnología', oportunidad: 'Otro proyecto u oportunidad' };
     const ETIQ = { nueva: 'Nueva', analisis: 'En análisis', conexion: 'Conexión', propuesta: 'Propuesta', negociacion: 'Negociación', acuerdo: 'Acuerdo', seguimiento: 'Seguimiento', descartada: 'Descartada' };
     const PRIO = { baja: 'Baja', media: 'Media', alta: 'Alta' };
+    const SLOTS = {
+        hero: ['Portada (inicio)', 'Fondo de la primera pantalla del sitio.'],
+        comercio: ['Sección «Comercio que abre oportunidades»', 'Fondo del primer bloque dividido.'],
+        tecnologia: ['Sección «Tecnología que conecta y escala»', 'Fondo del segundo bloque dividido.'],
+        banner: ['Banner «De la oportunidad al acuerdo»', 'Fondo del banner con tarjetas.'],
+        cierre: ['Cierre de página', 'Fondo de la llamada final a la acción.']
+    };
     const SELECT = 'select=*,notas(id,creada,tipo,texto)&order=creada.desc&limit=2000';
     const SESSION_KEY = 'aventoric_admin_session';
-    let data = [], view = 'lista', openId = null, timer = null, session = null;
+    const IDLE_MS = 30 * 60 * 1000;
+    let data = [], view = 'lista', openId = null, timer = null, session = null, tab = 'solicitudes', mfaFactor = null, idleTimer = null;
 
     /* ---------- utilidades ---------- */
     function el(tag, props = {}, ...kids) {
@@ -25,19 +34,37 @@
     }
     const fmt = iso => new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const fmtDay = iso => new Date(iso).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
-    function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); }
+    function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3000); }
+    const claims = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; } };
+    const setMsg = (node, text, kind) => { node.textContent = text; node.className = node.className.replace(/\b(ok|error|info)\b/g, '').trim() + (kind ? ' ' + kind : ''); };
+
+    function show(name) {
+        ['login', 'password', 'mfa', 'app'].forEach(v => { $(v + '-view').hidden = v !== name; });
+        if (name !== 'app') { clearInterval(timer); clearTimeout(idleTimer); }
+    }
+
+    function pwError(p, c, email) {
+        if (p.length < 12) return 'La contraseña debe tener al menos 12 caracteres.';
+        if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return 'Incluya letras y números.';
+        if (email && p.toLowerCase().includes(email.split('@')[0].toLowerCase()) && email.split('@')[0].length > 3) return 'La contraseña no debe contener su correo.';
+        if (p !== c) return 'Las contraseñas no coinciden.';
+        return '';
+    }
 
     /* ---------- sesión (Supabase Auth) ---------- */
     const loadSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } };
     const storeSession = s => { session = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch {} };
+    const toSession = j => ({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in - 30) * 1000, email: j.user?.email || claims(j.access_token).email || session?.email });
 
-    async function authCall(path, body) {
-        const r = await fetch(`${CFG.supabaseUrl}/auth/v1/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey }, body: JSON.stringify(body) });
+    async function authCall(path, body, { method = 'POST', token } = {}) {
+        const r = await fetch(`${CFG.supabaseUrl}/auth/v1/${path}`, {
+            method, headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey, ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+            body: body ? JSON.stringify(body) : undefined
+        });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(r.status === 400 ? 'Correo o contraseña incorrectos.' : (j.msg || j.error_description || 'Error de autenticación'));
+        if (!r.ok) { const e = new Error(j.msg || j.message || j.error_description || 'Error de autenticación'); e.status = r.status; e.code = j.error_code || j.code; throw e; }
         return j;
     }
-    const toSession = j => ({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in - 30) * 1000, email: j.user?.email });
 
     async function freshToken() {
         if (!session) throw new Error('401');
@@ -47,50 +74,150 @@
         return session.access_token;
     }
 
-    async function rest(path, { method = 'GET', body, prefer } = {}) {
+    async function call(path, { method = 'GET', body, prefer, headers = {} } = {}) {
         let token;
-        try { token = await freshToken(); } catch { showLogin(); throw new Error('401'); }
-        const r = await fetch(`${CFG.supabaseUrl}/rest/v1/${path}`, {
+        try { token = await freshToken(); } catch { show('login'); throw new Error('401'); }
+        const r = await fetch(CFG.supabaseUrl + path, {
             method,
-            headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}) },
+            headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}), ...(prefer ? { Prefer: prefer } : {}), ...headers },
             body: body ? JSON.stringify(body) : undefined
         });
-        if (r.status === 401) { storeSession(null); showLogin(); throw new Error('401'); }
-        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || 'Error ' + r.status); }
-        return r.status === 204 ? null : r.json().catch(() => null);
+        if (r.status === 401) { storeSession(null); show('login'); throw new Error('401'); }
+        const j = r.status === 204 ? null : await r.json().catch(() => null);
+        if (!r.ok) throw new Error(j?.message || j?.error || j?.msg || 'Error ' + r.status);
+        return j;
+    }
+    const rest = (path, opts) => call('/rest/v1/' + path, opts);
+
+    /* ---------- inactividad ---------- */
+    function bumpIdle() { clearTimeout(idleTimer); if (session && !$('app-view').hidden) idleTimer = setTimeout(() => logout('Sesión cerrada por inactividad.'), IDLE_MS); }
+    ['click', 'keydown', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, bumpIdle, { passive: true }));
+
+    async function logout(msg) {
+        try { if (session) await fetch(`${CFG.supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + session.access_token } }); } catch {}
+        storeSession(null); data = []; closeDrawer(); show('login');
+        if (msg) setMsg($('login-info'), msg, 'info');
     }
 
-    function showLogin() { clearInterval(timer); $('app-view').hidden = true; $('login-view').hidden = false; $('email').focus(); }
+    /* ---------- arranque: enlaces del correo (invitación / recuperación) ---------- */
+    function readEmailLink() {
+        if (!location.hash || location.hash.length < 2) return null;
+        const p = new URLSearchParams(location.hash.slice(1));
+        history.replaceState(null, '', location.pathname + location.search);
+        if (p.get('error')) return { error: p.get('error_code') === 'otp_expired' ? 'El enlace venció o ya fue usado. Solicite uno nuevo con «¿Olvidó su contraseña?».' : (p.get('error_description') || 'El enlace no es válido.').replace(/\+/g, ' ') };
+        const type = p.get('type'), at = p.get('access_token');
+        if (at && (type === 'invite' || type === 'recovery')) {
+            const exp = Number(p.get('expires_in')) || 3600;
+            return { type, session: { access_token: at, refresh_token: p.get('refresh_token'), expires_at: Date.now() + (exp - 30) * 1000, email: claims(at).email } };
+        }
+        return null;
+    }
 
     async function start() {
-        session = loadSession();
-        if (!session) { showLogin(); return; }
-        try {
-            const admins = await rest('administradores?select=user_id');
-            if (!admins || !admins.length) {
-                storeSession(null); showLogin();
-                $('login-error').textContent = 'Este usuario no tiene permisos de administrador.';
-                return;
-            }
-        } catch (e) { if (e.message !== '401') { showLogin(); $('login-error').textContent = e.message; } return; }
-        $('login-view').hidden = true; $('app-view').hidden = false;
-        fillFilters(); await load();
-        clearInterval(timer); timer = setInterval(() => load(true), 30000);
+        const link = readEmailLink();
+        if (link?.error) { show('login'); setMsg($('login-error'), link.error, 'error'); return; }
+        if (link) {
+            storeSession(link.session);
+            $('pw-title').textContent = link.type === 'invite' ? 'Bienvenido: establezca su contraseña' : 'Restablezca su contraseña';
+            $('pw-intro').textContent = `Cuenta: ${link.session.email || ''}. Esta será la contraseña para ingresar al panel.`;
+            show('password'); $('pw-new').focus(); return;
+        }
+        await route();
     }
 
+    // Decide la pantalla según el estado de la sesión
+    async function route() {
+        session = loadSession();
+        if (!session) { show('login'); return; }
+        try {
+            const admins = await rest('administradores?select=user_id');
+            if (!admins || !admins.length) { await logout(); setMsg($('login-error'), 'Este usuario no tiene permisos de administrador.', 'error'); return; }
+        } catch (e) { if (e.message !== '401') { show('login'); setMsg($('login-error'), e.message, 'error'); } return; }
+        if (CFG.requerirMFA && claims(session.access_token).aal !== 'aal2') { await showMfa(); return; }
+        show('app'); bumpIdle();
+        $('acct-email').textContent = session.email || '';
+        fillFilters(); await load();
+        timer = setInterval(() => { if (tab === 'solicitudes') load(true); }, 30000);
+    }
+
+    /* ---------- ingreso ---------- */
     $('login-form').addEventListener('submit', async e => {
-        e.preventDefault(); $('login-error').textContent = '';
+        e.preventDefault(); setMsg($('login-error'), ''); setMsg($('login-info'), '');
         try {
             storeSession(toSession(await authCall('token?grant_type=password', { email: $('email').value.trim(), password: $('password').value })));
-            $('password').value = ''; start();
-        } catch (err) { $('login-error').textContent = err.message; }
+            $('password').value = ''; route();
+        } catch (err) { setMsg($('login-error'), err.status === 400 ? 'Correo o contraseña incorrectos.' : err.status === 429 ? 'Demasiados intentos. Espere unos minutos.' : err.message, 'error'); }
     });
-    $('logout-btn').addEventListener('click', async () => {
-        try { if (session) await fetch(`${CFG.supabaseUrl}/auth/v1/logout`, { method: 'POST', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + session.access_token } }); } catch {}
-        storeSession(null); data = []; closeDrawer(); showLogin();
+    $('forgot-btn').addEventListener('click', async () => {
+        const email = $('email').value.trim();
+        if (!/^\S+@\S+\.\S+$/.test(email)) { setMsg($('login-error'), 'Escriba su correo arriba y vuelva a pulsar «¿Olvidó su contraseña?».', 'error'); return; }
+        setMsg($('login-error'), '');
+        try { await authCall('recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email }); } catch {}
+        setMsg($('login-info'), 'Si el correo está registrado, recibirá un enlace para restablecer su contraseña.', 'info');
     });
 
-    /* ---------- datos ---------- */
+    /* ---------- establecer contraseña (invitación / recuperación) ---------- */
+    $('pw-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const bad = pwError($('pw-new').value, $('pw-confirm').value, session?.email);
+        if (bad) { setMsg($('pw-error'), bad, 'error'); return; }
+        try {
+            await authCall('user', { password: $('pw-new').value }, { method: 'PUT', token: await freshToken() });
+            $('pw-new').value = ''; $('pw-confirm').value = ''; setMsg($('pw-error'), '');
+            toast('Contraseña establecida'); route();
+        } catch (err) { setMsg($('pw-error'), err.code === 'weak_password' ? 'Esa contraseña es demasiado débil o ya apareció en filtraciones. Use otra.' : err.code === 'same_password' ? 'La nueva contraseña debe ser distinta de la anterior.' : err.message, 'error'); }
+    });
+
+    /* ---------- segundo factor (TOTP) ---------- */
+    async function showMfa() {
+        show('mfa'); setMsg($('mfa-error'), ''); $('mfa-code').value = '';
+        try {
+            const token = await freshToken();
+            const u = await authCall('user', null, { method: 'GET', token });
+            const factors = (u.factors || []).filter(f => f.factor_type === 'totp');
+            for (const f of factors.filter(f => f.status !== 'verified')) await authCall('factors/' + f.id, null, { method: 'DELETE', token });
+            const verified = factors.find(f => f.status === 'verified');
+            if (verified) {
+                mfaFactor = verified.id; $('mfa-enroll').hidden = true;
+                $('mfa-title').textContent = 'Verificación en dos pasos';
+                $('mfa-intro').textContent = 'Ingrese el código de 6 dígitos de su aplicación de autenticación.';
+            } else {
+                const f = await authCall('factors', { factor_type: 'totp', issuer: 'AVENTORIC', friendly_name: 'Administrador ' + Date.now() }, { token });
+                mfaFactor = f.id; $('mfa-enroll').hidden = false;
+                $('mfa-qr').src = f.totp.qr_code; $('mfa-secret').textContent = f.totp.secret;
+                $('mfa-title').textContent = 'Active la verificación en dos pasos';
+                $('mfa-intro').textContent = 'Escanee el código QR con Google Authenticator, Authy o similar, y escriba el código de 6 dígitos que muestre.';
+            }
+            $('mfa-code').focus();
+        } catch (err) {
+            if (err.message === '401') { show('login'); return; }
+            setMsg($('mfa-error'), 'No se pudo preparar la verificación en dos pasos: ' + err.message, 'error');
+        }
+    }
+    $('mfa-form').addEventListener('submit', async e => {
+        e.preventDefault(); setMsg($('mfa-error'), '');
+        try {
+            const token = await freshToken();
+            const ch = await authCall(`factors/${mfaFactor}/challenge`, {}, { token });
+            const j = await authCall(`factors/${mfaFactor}/verify`, { challenge_id: ch.id, code: $('mfa-code').value.trim() }, { token });
+            storeSession(toSession(j)); route();
+        } catch (err) { setMsg($('mfa-error'), err.status === 400 || err.status === 422 ? 'Código incorrecto o vencido. Intente con el siguiente código.' : err.message, 'error'); $('mfa-code').value = ''; $('mfa-code').focus(); }
+    });
+    $('mfa-cancel').addEventListener('click', () => logout());
+    $('logout-btn').addEventListener('click', () => logout());
+
+    /* ---------- pestañas ---------- */
+    document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+    function setTab(t) {
+        tab = t;
+        document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+        ['solicitudes', 'fondos', 'equipo', 'auditoria'].forEach(n => { $('tab-' + n).hidden = n !== t; });
+        $('export-btn').hidden = t !== 'solicitudes';
+        closeDrawer();
+        if (t === 'solicitudes') load(); if (t === 'fondos') loadFondos(); if (t === 'equipo') loadEquipo(); if (t === 'auditoria') loadAuditoria();
+    }
+
+    /* ================= SOLICITUDES ================= */
     const sortNotas = s => { s.notas = (s.notas || []).sort((a, b) => new Date(a.creada) - new Date(b.creada)); return s; };
 
     async function load(silent) {
@@ -124,7 +251,6 @@
             (!q || [s.nombre, s.empresa, s.correo, s.ref, s.detalle, s.responsable, s.telefono].join(' ').toLowerCase().includes(q)));
     }
 
-    /* ---------- render ---------- */
     function render() {
         const count = f => data.filter(f).length;
         const enGestion = count(s => ['analisis', 'conexion', 'propuesta', 'negociacion', 'seguimiento'].includes(s.estado));
@@ -161,7 +287,6 @@
         }));
     }
 
-    /* ---------- detalle ---------- */
     function openDrawer(id) { openId = id; const s = data.find(x => x.id === id); if (!s) return; fillDrawer(s); $('scrim').hidden = false; $('drawer').hidden = false; $('d-close').focus(); }
     function closeDrawer() { openId = null; $('scrim').hidden = true; $('drawer').hidden = true; }
     $('d-close').addEventListener('click', closeDrawer); $('scrim').addEventListener('click', closeDrawer);
@@ -205,7 +330,6 @@
         catch (e) { if (e.message !== '401') toast(e.message); }
     });
 
-    /* ---------- exportar CSV (en el navegador) ---------- */
     const csvCell = v => { let s = String(v ?? '').replace(/\r?\n/g, ' '); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     $('export-btn').addEventListener('click', () => {
         const cols = ['ref', 'creada', 'tipo', 'estado', 'prioridad', 'responsable', 'nombre', 'empresa', 'correo', 'telefono', 'detalle'];
@@ -215,10 +339,131 @@
         document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
 
-    /* ---------- filtros y vistas ---------- */
     ['f-q', 'f-estado', 'f-tipo', 'f-prioridad'].forEach(id => $(id).addEventListener('input', render));
     const setView = v => { view = v; $('v-lista').classList.toggle('on', v === 'lista'); $('v-tablero').classList.toggle('on', v === 'tablero'); render(); };
     $('v-lista').addEventListener('click', () => setView('lista')); $('v-tablero').addEventListener('click', () => setView('tablero'));
+
+    /* ================= FONDOS ================= */
+    const fondoUrl = ruta => `${CFG.supabaseUrl}/storage/v1/object/public/fondos/${encodeURIComponent(ruta)}`;
+    const EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+    async function loadFondos() {
+        try {
+            const rows = await rest('fondos?select=*');
+            const bySlot = Object.fromEntries(rows.map(r => [r.slot, r]));
+            $('fondos-grid').replaceChildren(...Object.entries(SLOTS).map(([slot, [titulo, ayuda]]) => fondoCard(slot, titulo, ayuda, bySlot[slot])));
+        } catch (e) { if (e.message !== '401') toast(e.message); }
+    }
+
+    function fondoCard(slot, titulo, ayuda, row) {
+        let preview;
+        if (!row) preview = el('div', { class: 'fondo-vacio', text: 'Sin fondo: se muestra la animación por defecto' });
+        else if (row.tipo === 'video') preview = el('video', { src: fondoUrl(row.ruta), muted: '', loop: '', autoplay: '', playsinline: '', controls: '' });
+        else preview = el('img', { src: fondoUrl(row.ruta), alt: 'Fondo actual: ' + titulo });
+        if (row && row.tipo === 'video') preview.muted = true;
+        const bar = el('div', { class: 'progress', hidden: '' }, el('div', { class: 'progress-bar' }));
+        const msg = el('p', { class: 'small', role: 'status' });
+        const input = el('input', { type: 'file', accept: 'video/mp4,video/webm,image/jpeg,image/png,image/webp', class: 'file-hidden', 'aria-label': 'Subir fondo para ' + titulo });
+        input.addEventListener('change', () => { if (input.files[0]) subirFondo(slot, input.files[0], row, bar, msg).finally(() => { input.value = ''; }); });
+        const actions = el('div', { class: 'fondo-actions' },
+            el('button', { type: 'button', class: 'btn primary', onclick: () => input.click(), text: row ? 'Cambiar fondo' : 'Subir fondo' }),
+            row ? el('button', { type: 'button', class: 'btn danger-o', text: 'Quitar', onclick: () => quitarFondo(slot, row, msg) }) : null, input);
+        return el('article', { class: 'fondo-card' }, el('h3', { text: titulo }), el('p', { class: 'muted small', text: ayuda }), el('div', { class: 'fondo-preview' }, preview),
+            row ? el('p', { class: 'muted small', text: (row.tipo === 'video' ? 'Video' : 'Imagen') + ' · actualizado ' + fmtDay(row.actualizado) }) : null, actions, bar, msg);
+    }
+
+    function subirArchivo(ruta, file, token, onProgress) {
+        return new Promise((resolve, reject) => {
+            const x = new XMLHttpRequest();
+            x.open('POST', `${CFG.supabaseUrl}/storage/v1/object/fondos/${ruta}`);
+            x.setRequestHeader('apikey', CFG.supabaseKey); x.setRequestHeader('Authorization', 'Bearer ' + token);
+            x.setRequestHeader('Content-Type', file.type); x.setRequestHeader('x-upsert', 'false');
+            x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+            x.onload = () => { if (x.status < 300) resolve(); else { let m = ''; try { m = JSON.parse(x.responseText).message; } catch {} reject(new Error(m || 'Error ' + x.status)); } };
+            x.onerror = () => reject(new Error('Error de red al subir el archivo.'));
+            x.send(file);
+        });
+    }
+
+    async function subirFondo(slot, file, prev, bar, msg) {
+        const ext = EXT[file.type];
+        if (!ext) { setMsg(msg, 'Formato no permitido. Use MP4, WebM, JPG, PNG o WebP.', 'error'); return; }
+        const esVideo = file.type.startsWith('video/');
+        if (file.size > (esVideo ? 50 : 10) * 1048576) { setMsg(msg, `El archivo supera el máximo (${esVideo ? '50' : '10'} MB).`, 'error'); return; }
+        const ruta = `${slot}-${Date.now()}.${ext}`;
+        setMsg(msg, 'Subiendo…', 'info'); bar.hidden = false; const fill = bar.firstChild; fill.style.width = '0%';
+        try {
+            await subirArchivo(ruta, file, await freshToken(), p => { fill.style.width = Math.round(p * 100) + '%'; });
+            await rest('fondos?on_conflict=slot', { method: 'POST', body: { slot, tipo: esVideo ? 'video' : 'imagen', ruta, actualizado: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+            if (prev) await call('/storage/v1/object/fondos/' + encodeURIComponent(prev.ruta), { method: 'DELETE' }).catch(() => {});
+            toast('Fondo actualizado'); loadFondos();
+        } catch (e) { if (e.message !== '401') setMsg(msg, 'No se pudo subir: ' + e.message, 'error'); }
+        finally { bar.hidden = true; }
+    }
+
+    async function quitarFondo(slot, row, msg) {
+        if (!confirm('¿Quitar este fondo? La sección volverá a mostrar la animación por defecto.')) return;
+        try {
+            await rest('fondos?slot=eq.' + slot, { method: 'DELETE', prefer: 'return=minimal' });
+            await call('/storage/v1/object/fondos/' + encodeURIComponent(row.ruta), { method: 'DELETE' }).catch(() => {});
+            toast('Fondo quitado'); loadFondos();
+        } catch (e) { if (e.message !== '401') setMsg(msg, e.message, 'error'); }
+    }
+
+    /* ================= EQUIPO Y CUENTA ================= */
+    async function loadEquipo() {
+        $('acct-email').textContent = session?.email || '';
+        try {
+            const rows = await rest('administradores?select=user_id,correo,invitado_en&order=invitado_en.asc');
+            const me = claims(session.access_token).sub;
+            $('team-list').replaceChildren(...rows.map(a => el('div', { class: 'team-row' },
+                el('div', {}, el('strong', { text: a.correo || '(sin correo registrado)' }), a.user_id === me ? el('span', { class: 'pill seguimiento', text: 'Usted' }) : null,
+                    el('div', { class: 'muted small', text: 'Con acceso desde ' + fmtDay(a.invitado_en) })),
+                a.user_id === me ? null : el('button', { type: 'button', class: 'btn danger-o', text: 'Quitar acceso', onclick: () => quitarAdmin(a) }))));
+        } catch (e) { if (e.message !== '401') toast(e.message); }
+    }
+
+    async function quitarAdmin(a) {
+        if (!confirm(`¿Quitar el acceso de ${a.correo || 'este administrador'}? Ya no podrá ver ni gestionar nada en el panel.`)) return;
+        try { await rest('administradores?user_id=eq.' + a.user_id, { method: 'DELETE', prefer: 'return=minimal' }); toast('Acceso retirado'); loadEquipo(); }
+        catch (e) { if (e.message !== '401') toast(e.message); }
+    }
+
+    $('invite-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const email = $('invite-email').value.trim().toLowerCase(); const msg = $('invite-msg');
+        setMsg(msg, 'Enviando invitación…', 'info');
+        try {
+            const r = await fetch(`${CFG.supabaseUrl}/functions/v1/invitar-admin`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey, Authorization: 'Bearer ' + await freshToken() }, body: JSON.stringify({ email })
+            });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+            setMsg(msg, `Invitación enviada a ${email}. Debe abrir el correo y activar su cuenta.`, 'ok'); $('invite-email').value = ''; loadEquipo();
+        } catch (err) { if (err.message !== '401') setMsg(msg, err.message === 'Failed to fetch' ? 'No se pudo contactar el servicio de invitaciones.' : err.message, 'error'); }
+    });
+
+    $('acct-form').addEventListener('submit', async e => {
+        e.preventDefault(); const msg = $('acct-msg');
+        const bad = pwError($('acct-new').value, $('acct-confirm').value, session?.email);
+        if (bad) { setMsg(msg, bad, 'error'); return; }
+        try {
+            await authCall('user', { password: $('acct-new').value }, { method: 'PUT', token: await freshToken() });
+            $('acct-new').value = ''; $('acct-confirm').value = ''; setMsg(msg, 'Contraseña actualizada.', 'ok');
+        } catch (err) { setMsg(msg, err.code === 'weak_password' ? 'Esa contraseña es demasiado débil o ya apareció en filtraciones.' : err.code === 'same_password' ? 'La nueva contraseña debe ser distinta de la actual.' : err.message, 'error'); }
+    });
+
+    /* ================= AUDITORÍA ================= */
+    async function loadAuditoria() {
+        try {
+            const rows = await rest('auditoria?select=*&order=id.desc&limit=300');
+            const head = el('tr', {}, ...['Fecha', 'Evento', 'Tabla', 'Referencia', 'Usuario', 'IP', 'Detalle'].map(h => el('th', { text: h })));
+            const body = rows.map(a => el('tr', {}, el('td', { text: fmt(a.creada) }), el('td', {}, el('span', { class: 'pill', text: a.evento })), el('td', { text: a.tabla }),
+                el('td', { text: a.registro_ref || '—' }), el('td', { text: a.usuario_correo || 'visitante' }), el('td', { text: a.ip || '—' }),
+                el('td', {}, el('div', { class: 'snip mono', text: a.detalle && Object.keys(a.detalle).length ? JSON.stringify(a.detalle) : '—' }))));
+            $('audit-view').replaceChildren(rows.length ? el('table', {}, el('thead', {}, head), el('tbody', {}, body)) : el('p', { class: 'empty', text: 'Aún no hay eventos.' }));
+        } catch (e) { if (e.message !== '401') toast(e.message); }
+    }
 
     start();
 })();
