@@ -102,3 +102,49 @@ td .snip { color: #4b5563; max-width: 320px; display: -webkit-box; -webkit-line-
     .toolbar { grid-template-columns: 1fr 1fr; } .toolbar input { grid-column: 1 / -1; }
     .wrap { padding: 1rem; } .topbar { padding: .8rem 1rem; }
 }
+
+/* ===== Nuevas piezas: pestañas, contraseña, MFA, fondos, equipo, auditoría ===== */
+.info { color: #146c3a; font-size: .85rem; min-height: 1.2rem; }
+.ok { color: #146c3a; } .error.ok { color: #146c3a; }
+.link-btn { background: none; border: none; color: var(--gold-ink); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; text-align: left; padding: 0; text-decoration: underline; }
+.login-card h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1.2; }
+.login-card code, .card-box code { font-size: .8rem; background: #f4f3ef; padding: .15rem .4rem; border-radius: 4px; word-break: break-all; display: inline-block; }
+.mfa-enroll { display: grid; justify-items: center; gap: .6rem; text-align: center; }
+.mfa-enroll img { border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #fff; }
+
+.tabs { display: flex; gap: .3rem; flex-wrap: wrap; }
+.tab { font: inherit; font-size: .85rem; font-weight: 600; padding: .5rem .9rem; border-radius: 6px; border: none; background: transparent; color: #cbd5e1; cursor: pointer; }
+.tab:hover { color: #fff; }
+.tab.on { background: rgba(212,175,55,.18); color: var(--gold); }
+
+.page-head { margin-bottom: 1.5rem; display: grid; gap: .4rem; max-width: 760px; }
+.page-head h2, .card-box h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; }
+
+.fondos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem; }
+.fondo-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; display: grid; gap: .6rem; align-content: start; }
+.fondo-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; line-height: 1.25; }
+.fondo-preview { aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--dark); display: grid; place-items: center; }
+.fondo-preview video, .fondo-preview img { width: 100%; height: 100%; object-fit: cover; }
+.fondo-vacio { color: #94a3b8; font-size: .8rem; padding: 1rem; text-align: center; }
+.fondo-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.file-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.progress { height: 6px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
+.progress-bar { height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+.btn.danger-o { color: var(--danger); border-color: #f1b5b0; }
+.btn.danger-o:hover { background: #fef3f2; border-color: var(--danger); }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-bottom: 1.2rem; }
+.card-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; display: grid; gap: .8rem; align-content: start; }
+.card-box.wide { max-width: none; }
+.stack { display: grid; gap: .8rem; max-width: 420px; justify-items: start; }
+.stack label { width: 100%; }
+.team-list { display: grid; }
+.team-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.team-row .pill { margin-left: .5rem; }
+.mono { font-family: ui-monospace, Menlo, monospace; font-size: .75rem; }
+.topbar .tabs + .top-actions { margin-left: auto; }
+
+@media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .tabs { order: 3; width: 100%; }
+}
