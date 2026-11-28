@@ -254,3 +254,8 @@ a { color: inherit; }
     .navbar .btn-primary { padding: .55rem .9rem; font-size: .78rem; white-space: nowrap; }
     .nav-logo { font-size: 1.05rem; letter-spacing: .14em; }
 }
+
+/* Fondos administrables desde el panel */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+video:not([src]) { display: none; }
+[data-fondo].con-imagen { background-image: var(--fondo-img); background-size: cover; background-position: center; }
