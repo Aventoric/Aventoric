@@ -20,11 +20,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, 200);
 
-    /* 1b. VIDEOS OPCIONALES: si el archivo no existe, se descarta y queda el fondo animado */
-    document.querySelectorAll('video source').forEach(src => {
-        src.addEventListener('error', () => src.parentElement.remove());
-    });
-
     /* 2. CARRUSELES */
     document.querySelectorAll('.carousel-btn').forEach(button => {
         button.addEventListener('click', () => {
@@ -186,19 +181,49 @@ document.addEventListener('DOMContentLoaded', () => {
                     detalle: data.detalle.trim(), consentimiento: true
                 })
             });
-            if (!r.ok) throw new Error('http ' + r.status);
+            if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status });
             status.textContent = 'Solicitud enviada. El equipo de AVENTORIC le responderá pronto.';
             status.classList.add('ok');
             form.reset(); tipo.dispatchEvent(new Event('change'));
         } catch (err) {
-            status.textContent = 'No fue posible enviar la solicitud. Intente de nuevo en unos minutos.';
+            status.textContent = err.status === 429
+                ? 'Ha enviado varias solicitudes en poco tiempo. Por favor intente de nuevo más tarde.'
+                : 'No fue posible enviar la solicitud. Intente de nuevo en unos minutos.';
             status.classList.add('err');
         } finally {
             btn.disabled = false;
         }
     });
 
+    /* 8. FONDOS (video/imagen) ADMINISTRADOS DESDE EL PANEL */
+    (async function aplicarFondos() {
+        if (!AVENTORIC_CONFIG.supabaseUrl) return;
+        try {
+            const r = await fetch(`${AVENTORIC_CONFIG.supabaseUrl}/rest/v1/fondos?select=slot,tipo,ruta`, { headers: { apikey: AVENTORIC_CONFIG.supabaseKey } });
+            if (!r.ok) return;
+            (await r.json()).forEach(f => {
+                const sec = document.querySelector(`[data-fondo="${f.slot}"]`);
+                if (!sec) return;
+                const url = `${AVENTORIC_CONFIG.supabaseUrl}/storage/v1/object/public/fondos/${encodeURIComponent(f.ruta)}`;
+                const canvas = sec.querySelector('canvas'), video = sec.querySelector('video');
+                if (f.tipo === 'video' && video) {
+                    video.muted = true; video.src = url;
+                    video.addEventListener('loadeddata', () => { if (canvas) canvas.style.display = 'none'; video.play().catch(() => {}); }, { once: true });
+                } else if (f.tipo === 'imagen') {
+                    sec.style.setProperty('--fondo-img', `url("${url}")`);
+                    sec.classList.add('con-imagen');
+                    if (canvas) canvas.style.display = 'none';
+                    if (video) video.remove();
+                }
+            });
+        } catch { /* si falla, queda la animación por defecto */ }
+    })();
+
     /* 7. DATOS DE CONTACTO DESDE CONFIG */
-    if (AVENTORIC_CONFIG.correo) document.querySelector('[data-contact="correo"]').innerHTML = `<a href="mailto:${AVENTORIC_CONFIG.correo}">${AVENTORIC_CONFIG.correo}</a>`;
+    if (AVENTORIC_CONFIG.correo) {
+        const a = document.createElement('a');
+        a.href = 'mailto:' + AVENTORIC_CONFIG.correo; a.textContent = AVENTORIC_CONFIG.correo;
+        document.querySelector('[data-contact="correo"]').replaceChildren(a);
+    }
     if (AVENTORIC_CONFIG.telefono) document.querySelector('[data-contact="telefono"]').textContent = AVENTORIC_CONFIG.telefono;
 });
