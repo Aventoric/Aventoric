@@ -10,11 +10,11 @@
 </head>
 <body>
 
-<!-- LOGIN -->
+<!-- INGRESO -->
 <section id="login-view" class="login-view" hidden>
     <form id="login-form" class="login-card">
         <div class="brand">AVENTORIC</div>
-        <p class="muted">Panel de gestión de solicitudes</p>
+        <p class="muted">Panel de administración</p>
         <label>Correo
             <input type="email" id="email" autocomplete="username" required autofocus>
         </label>
@@ -23,14 +23,59 @@
         </label>
         <button class="btn primary" type="submit">Ingresar</button>
         <p id="login-error" class="error" role="alert"></p>
+        <p id="login-info" class="info" role="status"></p>
+        <button type="button" id="forgot-btn" class="link-btn">¿Olvidó su contraseña?</button>
         <a class="muted small" href="index.html">← Volver al sitio</a>
     </form>
 </section>
 
-<!-- APP -->
+<!-- ESTABLECER / RESTABLECER CONTRASEÑA (llega desde el enlace del correo) -->
+<section id="password-view" class="login-view" hidden>
+    <form id="pw-form" class="login-card" novalidate>
+        <div class="brand">AVENTORIC</div>
+        <h2 id="pw-title">Establezca su contraseña</h2>
+        <p id="pw-intro" class="muted"></p>
+        <label>Nueva contraseña
+            <input type="password" id="pw-new" autocomplete="new-password" minlength="12" required>
+        </label>
+        <label>Repita la contraseña
+            <input type="password" id="pw-confirm" autocomplete="new-password" minlength="12" required>
+        </label>
+        <p class="small muted">Mínimo 12 caracteres, con letras y números.</p>
+        <button class="btn primary" type="submit">Guardar contraseña</button>
+        <p id="pw-error" class="error" role="alert"></p>
+    </form>
+</section>
+
+<!-- SEGUNDO FACTOR (MFA) -->
+<section id="mfa-view" class="login-view" hidden>
+    <form id="mfa-form" class="login-card">
+        <div class="brand">AVENTORIC</div>
+        <h2 id="mfa-title">Verificación en dos pasos</h2>
+        <p id="mfa-intro" class="muted"></p>
+        <div id="mfa-enroll" class="mfa-enroll" hidden>
+            <img id="mfa-qr" alt="Código QR para su app de autenticación" width="180" height="180">
+            <p class="small muted">¿No puede escanear? Clave manual:<br><code id="mfa-secret"></code></p>
+        </div>
+        <label>Código de 6 dígitos
+            <input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        </label>
+        <button class="btn primary" type="submit">Verificar</button>
+        <p id="mfa-error" class="error" role="alert"></p>
+        <button type="button" id="mfa-cancel" class="link-btn">Cancelar y salir</button>
+    </form>
+</section>
+
+<!-- APLICACIÓN -->
 <div id="app-view" hidden>
     <header class="topbar">
         <div class="brand">AVENTORIC <span>Panel</span></div>
+        <nav class="tabs" aria-label="Secciones">
+            <button type="button" class="tab on" data-tab="solicitudes">Solicitudes</button>
+            <button type="button" class="tab" data-tab="fondos">Fondos</button>
+            <button type="button" class="tab" data-tab="equipo">Equipo y cuenta</button>
+            <button type="button" class="tab" data-tab="auditoria">Auditoría</button>
+        </nav>
         <div class="top-actions">
             <span id="last-sync" class="muted small"></span>
             <button class="btn" id="export-btn" type="button">Exportar CSV</button>
@@ -39,25 +84,75 @@
     </header>
 
     <main class="wrap">
-        <section class="kpis" id="kpis" aria-label="Resumen"></section>
+        <!-- SOLICITUDES -->
+        <div id="tab-solicitudes">
+            <section class="kpis" id="kpis" aria-label="Resumen"></section>
+            <section class="toolbar">
+                <input type="search" id="f-q" placeholder="Buscar por nombre, empresa, correo, referencia o detalle…" aria-label="Buscar">
+                <select id="f-estado" aria-label="Estado"><option value="">Todos los estados</option></select>
+                <select id="f-tipo" aria-label="Tipo"><option value="">Todos los tipos</option></select>
+                <select id="f-prioridad" aria-label="Prioridad"><option value="">Toda prioridad</option></select>
+                <div class="seg" role="group" aria-label="Vista">
+                    <button type="button" id="v-lista" class="on">Lista</button>
+                    <button type="button" id="v-tablero">Tablero</button>
+                </div>
+            </section>
+            <section id="list-view" class="table-wrap"></section>
+            <section id="board-view" class="board" hidden></section>
+            <p id="empty" class="empty" hidden>No hay solicitudes con esos filtros.</p>
+        </div>
 
-        <section class="toolbar">
-            <input type="search" id="f-q" placeholder="Buscar por nombre, empresa, correo, referencia o detalle…" aria-label="Buscar">
-            <select id="f-estado" aria-label="Estado"><option value="">Todos los estados</option></select>
-            <select id="f-tipo" aria-label="Tipo"><option value="">Todos los tipos</option></select>
-            <select id="f-prioridad" aria-label="Prioridad"><option value="">Toda prioridad</option></select>
-            <div class="seg" role="group" aria-label="Vista">
-                <button type="button" id="v-lista" class="on">Lista</button>
-                <button type="button" id="v-tablero">Tablero</button>
+        <!-- FONDOS -->
+        <div id="tab-fondos" hidden>
+            <div class="page-head">
+                <h2>Fondos del sitio</h2>
+                <p class="muted">Cada sección de la página puede mostrar un video o una imagen de fondo. Si una sección no tiene fondo, se muestra la animación de conexiones por defecto. Los cambios se ven en el sitio al recargarlo.</p>
+                <p class="muted small">Video: MP4 o WebM, hasta 50 MB (recomendado: horizontal 1920×1080, 10 a 20 segundos, sin audio). Imagen: JPG, PNG o WebP, hasta 10 MB.</p>
             </div>
-        </section>
+            <div id="fondos-grid" class="fondos-grid"></div>
+        </div>
 
-        <section id="list-view" class="table-wrap"></section>
-        <section id="board-view" class="board" hidden></section>
-        <p id="empty" class="empty" hidden>No hay solicitudes con esos filtros.</p>
+        <!-- EQUIPO Y CUENTA -->
+        <div id="tab-equipo" hidden>
+            <div class="two-col">
+                <section class="card-box">
+                    <h2>Mi cuenta</h2>
+                    <p class="muted small">Sesión iniciada como <strong id="acct-email"></strong>.</p>
+                    <form id="acct-form" class="stack" novalidate>
+                        <label>Nueva contraseña<input type="password" id="acct-new" autocomplete="new-password" minlength="12" required></label>
+                        <label>Repita la contraseña<input type="password" id="acct-confirm" autocomplete="new-password" minlength="12" required></label>
+                        <p class="small muted">Mínimo 12 caracteres, con letras y números.</p>
+                        <button class="btn primary" type="submit">Cambiar contraseña</button>
+                        <p id="acct-msg" class="small" role="status"></p>
+                    </form>
+                </section>
+                <section class="card-box">
+                    <h2>Invitar a un administrador</h2>
+                    <p class="muted small">Recibirá un correo con un enlace para activar su cuenta y establecer su contraseña. Con esa contraseña podrá ingresar al panel.</p>
+                    <form id="invite-form" class="stack">
+                        <label>Correo del nuevo administrador<input type="email" id="invite-email" autocomplete="off" required></label>
+                        <button class="btn primary" type="submit">Enviar invitación</button>
+                        <p id="invite-msg" class="small" role="status"></p>
+                    </form>
+                </section>
+            </div>
+            <section class="card-box wide">
+                <h2>Administradores con acceso</h2>
+                <div id="team-list" class="team-list"></div>
+            </section>
+        </div>
+
+        <!-- AUDITORÍA -->
+        <div id="tab-auditoria" hidden>
+            <div class="page-head">
+                <h2>Registro de auditoría</h2>
+                <p class="muted">Eventos de seguridad y gestión (últimos 300). Es de solo lectura: nadie puede editarlo ni borrarlo.</p>
+            </div>
+            <div id="audit-view" class="table-wrap"></div>
+        </div>
     </main>
 
-    <!-- DETALLE -->
+    <!-- DETALLE DE SOLICITUD -->
     <div id="scrim" class="scrim" hidden></div>
     <aside id="drawer" class="drawer" hidden aria-label="Detalle de la solicitud">
         <header class="drawer-head">
@@ -94,4 +189,3 @@
 <script src="admin.js"></script>
 </body>
 </html>
-
