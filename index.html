@@ -23,12 +23,10 @@
     </div>
 
     <!-- CAPA 1: PORTADA -->
-    <header class="hero-section" id="inicio">
-        <!-- Fondo animado propio (red de conexiones). Para usar video real: poner el archivo en hero.mp4 -->
+    <header class="hero-section" id="inicio" data-fondo="hero">
+        <!-- Fondo animado propio (red de conexiones). Los fondos de video/imagen se administran desde el panel (pestaña Fondos) -->
         <canvas id="network-bg" class="hero-canvas" aria-hidden="true"></canvas>
-        <video autoplay muted loop playsinline class="hero-video" aria-hidden="true">
-            <source src="hero.mp4" type="video/mp4">
-        </video>
+        <video autoplay muted loop playsinline class="hero-video" aria-hidden="true"></video>
         <div class="hero-overlay"></div>
 
         <nav class="navbar">
@@ -133,9 +131,9 @@
         </section>
 
         <!-- 2.3 Dividida con fondo animado -->
-        <section id="comercio" class="split-section video-split-80">
+        <section id="comercio" class="split-section video-split-80" data-fondo="comercio">
             <canvas class="bg-canvas" aria-hidden="true"></canvas>
-            <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"><source src="presentacion-1.mp4" type="video/mp4"></video>
+            <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"></video>
             <div class="banner-overlay"></div>
             <div class="split-text">
                 <span class="eyebrow">Comercio</span>
@@ -180,9 +178,9 @@
         </section>
 
         <!-- 2.5 Dividida invertida: tecnología -->
-        <section id="tecnologia" class="split-section reverse video-split-80">
+        <section id="tecnologia" class="split-section reverse video-split-80" data-fondo="tecnologia">
             <canvas class="bg-canvas" aria-hidden="true"></canvas>
-            <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"><source src="presentacion-2.mp4" type="video/mp4"></video>
+            <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"></video>
             <div class="banner-overlay"></div>
             <div class="split-media">
                 <div class="panel">
@@ -211,9 +209,9 @@
         </section>
 
         <!-- 2.6 Banner con tarjetas -->
-        <section id="como-trabajamos" class="video-banner-section">
+        <section id="como-trabajamos" class="video-banner-section" data-fondo="banner">
             <canvas class="bg-canvas" aria-hidden="true"></canvas>
-            <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"><source src="banner.mp4" type="video/mp4"></video>
+            <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"></video>
             <div class="banner-overlay"></div>
             <div class="banner-content">
                 <div class="banner-info">
@@ -279,7 +277,7 @@
                     </ul>
                 </div>
                 <form id="request-form" class="request-form" novalidate>
-                    <input type="text" name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
+                    <input type="text" name="sitio_web" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
                     <label>Tipo de solicitud
                         <select name="tipo" id="tipo" required>
                             <option value="comprar">Quiero comprar</option>
@@ -324,8 +322,9 @@
         </section>
 
         <!-- CAPA 3: CIERRE -->
-        <section class="fullscreen-cta">
+        <section class="fullscreen-cta" data-fondo="cierre">
             <canvas class="bg-canvas" aria-hidden="true"></canvas>
+            <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"></video>
             <div class="cta-overlay"></div>
             <div class="cta-content">
                 <h2>Convirtamos oportunidades en negocios.</h2>
