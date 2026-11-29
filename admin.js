@@ -7,7 +7,10 @@
 (() => {
     const CFG = window.AVENTORIC_CONFIG;
     const $ = id => document.getElementById(id);
-    const TIPOS = { comprar: 'Quiero comprar', vender: 'Quiero vender', proveedor: 'Busco un proveedor', representacion: 'Solicitar representación', aliado: 'Ofrecer una alianza', tecnologia: 'Requiero tecnología', oportunidad: 'Otro proyecto u oportunidad' };
+    const TIPOS = { compra: 'Compra', servicio: 'Servicio', asesoria: 'Asesoría', abastecimiento: 'Abastecimiento', otro: 'Otro', fabricante: 'Fabricante', distribuidor: 'Distribuidor', mayorista: 'Mayorista', marca: 'Marca', prestador: 'Prestador de servicios' };
+    const PERFIL = { cliente: 'Cliente', proveedor: 'Proveedor' };
+    const DATOS_ETIQ = { tipo_solicitante: 'Tipo de solicitante', requerimientos: 'Requerimientos', categoria: 'Categoría', catalogo: 'Catálogo', capacidad: 'Capacidad de suministro', cobertura: 'Cobertura', productos: 'Productos o servicios' };
+    const etiqTipo = s => (PERFIL[s.perfil] ? PERFIL[s.perfil] + ' · ' : '') + (TIPOS[s.tipo] || s.tipo);
     const ETIQ = { nueva: 'Nueva', analisis: 'En análisis', conexion: 'Conexión', propuesta: 'Propuesta', negociacion: 'Negociación', acuerdo: 'Acuerdo', seguimiento: 'Seguimiento', descartada: 'Descartada' };
     const PRIO = { baja: 'Baja', media: 'Media', alta: 'Alta' };
     const SLOTS = {
@@ -240,15 +243,15 @@
 
     function fillFilters() {
         const add = (sel, entries) => { if (sel.options.length > 1) return; entries.forEach(([v, t]) => sel.append(el('option', { value: v, text: t }))); };
-        add($('f-estado'), Object.entries(ETIQ)); add($('f-tipo'), Object.entries(TIPOS)); add($('f-prioridad'), Object.entries(PRIO));
+        add($('f-estado'), Object.entries(ETIQ)); add($('f-perfil'), Object.entries(PERFIL)); add($('f-tipo'), Object.entries(TIPOS)); add($('f-prioridad'), Object.entries(PRIO));
         if (!$('d-estado').options.length) Object.entries(ETIQ).forEach(([v, t]) => $('d-estado').append(el('option', { value: v, text: t })));
         if (!$('d-prioridad').options.length) Object.entries(PRIO).forEach(([v, t]) => $('d-prioridad').append(el('option', { value: v, text: t })));
     }
 
     function filtered() {
-        const q = $('f-q').value.trim().toLowerCase(), e = $('f-estado').value, t = $('f-tipo').value, p = $('f-prioridad').value;
-        return data.filter(s => (!e || s.estado === e) && (!t || s.tipo === t) && (!p || s.prioridad === p) &&
-            (!q || [s.nombre, s.empresa, s.correo, s.ref, s.detalle, s.responsable, s.telefono].join(' ').toLowerCase().includes(q)));
+        const q = $('f-q').value.trim().toLowerCase(), e = $('f-estado').value, t = $('f-tipo').value, p = $('f-prioridad').value, pf = $('f-perfil').value;
+        return data.filter(s => (!e || s.estado === e) && (!t || s.tipo === t) && (!pf || s.perfil === pf) && (!p || s.prioridad === p) &&
+            (!q || [s.nombre, s.empresa, s.correo, s.ref, s.detalle, s.responsable, s.telefono, s.whatsapp, s.ubicacion, Object.values(s.datos || {}).join(' ')].join(' ').toLowerCase().includes(q)));
     }
 
     function render() {
@@ -271,7 +274,7 @@
         const rows = list.map(s => el('tr', { class: 'row', tabindex: '0', onclick: () => openDrawer(s.id), onkeydown: e => { if (e.key === 'Enter') openDrawer(s.id); } },
             el('td', {}, el('span', { class: 'ref', text: s.ref })),
             el('td', {}, el('div', { class: 'name', text: s.nombre }), el('div', { class: 'sub', text: s.empresa || s.correo })),
-            el('td', { text: TIPOS[s.tipo] || s.tipo }),
+            el('td', { text: etiqTipo(s) }),
             el('td', {}, el('div', { class: 'snip', text: s.detalle })),
             el('td', {}, pill(s.estado)), el('td', {}, prio(s.prioridad)),
             el('td', { text: s.responsable || '—' }), el('td', { text: fmtDay(s.creada) })));
@@ -282,7 +285,7 @@
             const items = list.filter(s => s.estado === key);
             return el('div', { class: 'col' }, el('h4', {}, el('span', { text: label }), el('span', { text: String(items.length) })),
                 items.map(s => el('div', { class: 'card', tabindex: '0', onclick: () => openDrawer(s.id), onkeydown: e => { if (e.key === 'Enter') openDrawer(s.id); } },
-                    el('div', { class: 'name', text: s.nombre }), el('div', { class: 'sub', text: (s.empresa ? s.empresa + ' · ' : '') + (TIPOS[s.tipo] || s.tipo) }),
+                    el('div', { class: 'name', text: s.nombre }), el('div', { class: 'sub', text: (s.empresa ? s.empresa + ' · ' : '') + etiqTipo(s) }),
                     el('div', { class: 'meta' }, prio(s.prioridad), el('span', { class: 'sub', text: fmtDay(s.creada) })))));
         }));
     }
@@ -295,15 +298,23 @@
     function fillDrawer(s) {
         $('d-ref').textContent = s.ref + ' · ' + fmt(s.creada);
         $('d-title').textContent = s.nombre + (s.empresa ? ' — ' + s.empresa : '');
-        $('d-tipo').textContent = TIPOS[s.tipo] || s.tipo;
+        $('d-tipo').textContent = etiqTipo(s);
         $('d-estado').value = s.estado; $('d-prioridad').value = s.prioridad; $('d-responsable').value = s.responsable;
         const phone = s.telefono.replace(/[^\d+]/g, '');
         $('d-facts').replaceChildren(
             el('dt', { text: 'Correo' }), el('dd', {}, el('a', { href: 'mailto:' + s.correo, text: s.correo })),
             el('dt', { text: 'Teléfono' }), el('dd', {}, s.telefono ? [el('a', { href: 'tel:' + phone, text: s.telefono }), ' · ', el('a', { href: 'https://wa.me/' + phone.replace('+', ''), target: '_blank', rel: 'noopener', text: 'WhatsApp' })] : '—'),
+            el('dt', { text: 'WhatsApp' }), el('dd', {}, s.whatsapp ? el('a', { href: 'https://wa.me/' + s.whatsapp.replace(/\D/g, ''), target: '_blank', rel: 'noopener', text: s.whatsapp }) : '—'),
             el('dt', { text: 'Empresa' }), el('dd', { text: s.empresa || '—' }),
+            el('dt', { text: 'Ubicación' }), el('dd', { text: s.ubicacion || '—' }),
             el('dt', { text: 'Autorización' }), el('dd', { text: 'Datos autorizados el ' + fmt(s.consentimiento_fecha) }));
         $('d-detalle').textContent = s.detalle;
+        const extra = Object.entries(s.datos || {}).filter(([k]) => DATOS_ETIQ[k]).flatMap(([k, v]) => {
+            const val = String(v);
+            const dd = k === 'catalogo' && /^https?:\/\/\S+$/i.test(val) ? el('a', { href: val, target: '_blank', rel: 'noopener noreferrer', text: val }) : el('span', { text: val });
+            return [el('dt', { text: DATOS_ETIQ[k] }), el('dd', {}, dd)];
+        });
+        $('d-datos').replaceChildren(...extra);
         $('d-notas').replaceChildren(...[...s.notas].reverse().map(n => el('li', { class: n.tipo === 'sistema' ? 'sistema' : '' }, el('time', { text: fmt(n.creada) }), el('div', { class: 'txt', text: n.texto }))));
     }
 
@@ -332,14 +343,14 @@
 
     const csvCell = v => { let s = String(v ?? '').replace(/\r?\n/g, ' '); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     $('export-btn').addEventListener('click', () => {
-        const cols = ['ref', 'creada', 'tipo', 'estado', 'prioridad', 'responsable', 'nombre', 'empresa', 'correo', 'telefono', 'detalle'];
-        const rows = [cols.join(',')].concat(filtered().map(s => cols.map(c => csvCell(c === 'tipo' ? TIPOS[s.tipo] || s.tipo : s[c])).join(',')));
+        const cols = ['ref', 'creada', 'perfil', 'tipo', 'estado', 'prioridad', 'responsable', 'nombre', 'empresa', 'ubicacion', 'correo', 'telefono', 'whatsapp', 'detalle', 'datos'];
+        const rows = [cols.join(',')].concat(filtered().map(s => cols.map(c => csvCell(c === 'tipo' ? TIPOS[s.tipo] || s.tipo : c === 'perfil' ? PERFIL[s.perfil] || s.perfil : c === 'datos' ? Object.entries(s.datos || {}).map(([k, v]) => (DATOS_ETIQ[k] || k) + ': ' + v).join(' | ') : s[c])).join(',')));
         const blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const a = el('a', { href: URL.createObjectURL(blob), download: `aventoric-solicitudes-${new Date().toISOString().slice(0, 10)}.csv` });
         document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
 
-    ['f-q', 'f-estado', 'f-tipo', 'f-prioridad'].forEach(id => $(id).addEventListener('input', render));
+    ['f-q', 'f-estado', 'f-perfil', 'f-tipo', 'f-prioridad'].forEach(id => $(id).addEventListener('input', render));
     const setView = v => { view = v; $('v-lista').classList.toggle('on', v === 'lista'); $('v-tablero').classList.toggle('on', v === 'tablero'); render(); };
     $('v-lista').addEventListener('click', () => setView('lista')); $('v-tablero').addEventListener('click', () => setView('tablero'));
 
