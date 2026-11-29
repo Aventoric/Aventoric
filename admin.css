@@ -45,7 +45,7 @@ label { display: grid; gap: .35rem; font-size: .78rem; font-weight: 600; color: 
 .kpi.hot b { color: var(--gold-ink); }
 
 /* filtros */
-.toolbar { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(130px, 1fr)) auto; gap: .7rem; margin-bottom: 1rem; align-items: center; }
+.toolbar { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(120px, 1fr)) auto; gap: .7rem; margin-bottom: 1rem; align-items: center; }
 .seg { display: flex; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; background: #fff; }
 .seg button { font: inherit; font-size: .85rem; font-weight: 600; padding: .6rem 1rem; border: none; background: none; cursor: pointer; color: var(--muted); }
 .seg button.on { background: var(--dark); color: #fff; }
@@ -148,3 +148,4 @@ td .snip { color: #4b5563; max-width: 320px; display: -webkit-box; -webkit-line-
     .two-col { grid-template-columns: 1fr; }
     .tabs { order: 3; width: 100%; }
 }
+#d-datos { margin-top: 1rem; } .facts dd { overflow-wrap: anywhere; }
