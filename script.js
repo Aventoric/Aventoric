@@ -7,23 +7,26 @@ const AVENTORIC_CONFIG = window.AVENTORIC_CONFIG || {};
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    /* 1. PRELOADER */
+    /* 1. PRELOADER (solo en la portada) */
     const preloader = document.getElementById('preloader');
     const loadingBar = document.getElementById('loading-bar');
-    let progress = 0;
-    const interval = setInterval(() => {
-        progress += 25;
-        loadingBar.style.width = `${progress}%`;
-        if (progress >= 100) {
-            clearInterval(interval);
-            setTimeout(() => preloader.classList.add('hidden'), 300);
-        }
-    }, 200);
+    if (preloader && loadingBar) {
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += 25;
+            loadingBar.style.width = `${progress}%`;
+            if (progress >= 100) {
+                clearInterval(interval);
+                setTimeout(() => preloader.classList.add('hidden'), 300);
+            }
+        }, 200);
+    }
 
     /* 2. CARRUSELES */
     document.querySelectorAll('.carousel-btn').forEach(button => {
         button.addEventListener('click', () => {
             const track = document.getElementById(button.dataset.target);
+            if (!track) return;
             const step = Math.max(320, track.clientWidth * 0.7);
             track.scrollBy({ left: button.classList.contains('next') ? step : -step, behavior: 'smooth' });
         });
@@ -49,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /* 4. REVELADO AL HACER SCROLL */
-    const revealTargets = document.querySelectorAll('.section-header, .pillar, .mvv, .card-item, .compact-item, .team-card, .steps li, .request-intro, .request-form, .faq-section h2, .accordion-item, .panel, .split-text');
+    const revealTargets = document.querySelectorAll('.section-header, .pillar, .mvv, .card-item, .compact-item, .team-card, .steps li, .request-intro, .faq-section h2, .accordion-item, .panel, .split-text, .opp-card, .about-item');
     revealTargets.forEach(el => el.classList.add('reveal'));
     if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver(entries => {
@@ -129,70 +132,75 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /* 6. FORMULARIO SEGMENTADO */
-    const form = document.getElementById('request-form');
-    const tipo = document.getElementById('tipo');
-    const label = document.getElementById('detalle-label');
-    const status = document.getElementById('form-status');
-
-    const etiquetas = {
-        comprar: '¿Qué producto o servicio desea comprar? (cantidad, ciudad o país de entrega)',
-        vender: '¿Qué producto o servicio ofrece? (categoría, capacidad, mercados de interés)',
-        proveedor: '¿Qué proveedor o tipo de suministro busca? (especificaciones, volumen, plazos)',
-        representacion: '¿Qué marca o línea desea representar o que le representemos? (territorio, canal)',
-        aliado: '¿Qué tipo de alianza propone? (alcance, aporte de cada parte)',
-        tecnologia: '¿Qué solución tecnológica requiere? (objetivo, procesos involucrados, plazos)',
-        oportunidad: 'Describa su proyecto u oportunidad de negocio.'
-    };
-    tipo.addEventListener('change', () => { label.textContent = etiquetas[tipo.value]; });
-
-    // Los servicios del carrusel preseleccionan el tipo de solicitud
-    document.querySelectorAll('.compact-item[data-tipo]').forEach(a => {
-        a.addEventListener('click', () => { tipo.value = a.dataset.tipo; tipo.dispatchEvent(new Event('change')); });
-    });
-
-    form.addEventListener('submit', async e => {
-        e.preventDefault();
-        status.className = 'form-status';
-        let ok = true;
-        form.querySelectorAll('[required]').forEach(f => {
-            const bad = f.type === 'checkbox' ? !f.checked : !f.value.trim() || (f.type === 'email' && !/^\S+@\S+\.\S+$/.test(f.value));
-            f.classList.toggle('invalid', bad);
-            if (bad) ok = false;
+    /* 6. FORMULARIOS DE CONTACTO (cliente / proveedor) */
+    const OK_MSG = 'Solicitud enviada. El equipo de AVENTORIC le responderá pronto.';
+    const paneles = { cliente: document.getElementById('panel-cliente'), proveedor: document.getElementById('panel-proveedor') };
+    document.querySelectorAll('.choice button').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.choice button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+            Object.entries(paneles).forEach(([k, p]) => { if (p) p.hidden = k !== btn.dataset.panel; });
         });
-        if (!ok) { status.textContent = 'Revise los campos marcados y acepte el tratamiento de datos.'; status.classList.add('err'); return; }
+    });
+    // Enlace directo desde otras páginas: contacto.html#proveedor
+    if (location.hash === '#proveedor') { const b = document.querySelector('.choice button[data-panel="proveedor"]'); if (b) b.click(); }
 
-        const data = Object.fromEntries(new FormData(form));
-        data.consentimiento = form.elements.consentimiento.checked;
-        data.tipoTexto = tipo.options[tipo.selectedIndex].text;
+    document.querySelectorAll('form.request-form[data-perfil]').forEach(form => {
+        const status = form.querySelector('.form-status');
+        const perfil = form.dataset.perfil;
+        const msg = (t, c) => { status.textContent = t; status.className = 'form-status ' + c; };
+        const val = n => (form.elements[n] ? form.elements[n].value.trim() : '');
 
-        // Campo trampa anti-spam: si un robot lo llena, se simula éxito sin enviar nada
-        if (data.sitio_web) { status.textContent = 'Solicitud enviada. El equipo de AVENTORIC le responderá pronto.'; status.classList.add('ok'); form.reset(); return; }
-
-        const btn = form.querySelector('button[type=submit]');
-        btn.disabled = true;
-        try {
-            const r = await fetch(`${AVENTORIC_CONFIG.supabaseUrl}/rest/v1/solicitudes`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'apikey': AVENTORIC_CONFIG.supabaseKey, 'Prefer': 'return=minimal' },
-                body: JSON.stringify({
-                    tipo: data.tipo, nombre: data.nombre.trim(), empresa: (data.empresa || '').trim(),
-                    correo: data.correo.trim(), telefono: (data.telefono || '').trim(),
-                    detalle: data.detalle.trim(), consentimiento: true
-                })
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            msg('', '');
+            let ok = true;
+            form.querySelectorAll('[required]').forEach(f => {
+                const bad = f.type === 'checkbox' ? !f.checked : !f.value.trim() || (f.type === 'email' && !/^\S+@\S+\.\S+$/.test(f.value.trim()));
+                f.classList.toggle('invalid', bad);
+                if (bad) ok = false;
             });
-            if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status });
-            status.textContent = 'Solicitud enviada. El equipo de AVENTORIC le responderá pronto.';
-            status.classList.add('ok');
-            form.reset(); tipo.dispatchEvent(new Event('change'));
-        } catch (err) {
-            status.textContent = err.status === 429
-                ? 'Ha enviado varias solicitudes en poco tiempo. Por favor intente de nuevo más tarde.'
-                : 'No fue posible enviar la solicitud. Intente de nuevo en unos minutos.';
-            status.classList.add('err');
-        } finally {
-            btn.disabled = false;
-        }
+            const cat = val('catalogo');
+            const catBad = cat && !(/^https?:\/\/\S+$/i.test(cat) && cat.length >= 12 && cat.length <= 400);
+            if (form.elements.catalogo) form.elements.catalogo.classList.toggle('invalid', !!catBad);
+            if (catBad) ok = false;
+            if (!ok) {
+                msg(catBad ? 'El catálogo debe ser un enlace completo que empiece por https://' : 'Revise los campos marcados y acepte el tratamiento de datos.', 'err');
+                return;
+            }
+
+            // Campo trampa anti-spam: si un robot lo llena, se simula éxito sin enviar nada
+            if (val('sitio_web')) { msg(OK_MSG, 'ok'); form.reset(); return; }
+
+            const datos = {};
+            ['tipo_solicitante', 'requerimientos', 'categoria', 'catalogo', 'capacidad', 'cobertura', 'productos'].forEach(k => { const v = val(k); if (v) datos[k] = v; });
+
+            const payload = {
+                perfil, tipo: val('tipo'), nombre: val('nombre'), empresa: val('empresa'),
+                ubicacion: val('ubicacion'), correo: val('correo'), telefono: val('telefono'),
+                whatsapp: val('whatsapp'), detalle: val('detalle'), datos, consentimiento: true
+            };
+            // Texto base obligatorio en proveedor: si falta la propuesta, se usa la descripción de su oferta
+            if (!payload.detalle) payload.detalle = val('productos');
+
+            const btn = form.querySelector('button[type=submit]');
+            btn.disabled = true;
+            try {
+                const r = await fetch(`${AVENTORIC_CONFIG.supabaseUrl}/rest/v1/solicitudes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'apikey': AVENTORIC_CONFIG.supabaseKey, 'Prefer': 'return=minimal' },
+                    body: JSON.stringify(payload)
+                });
+                if (!r.ok) throw Object.assign(new Error('http ' + r.status), { status: r.status });
+                msg(OK_MSG, 'ok');
+                form.reset();
+            } catch (err) {
+                msg(err.status === 429
+                    ? 'Ha enviado varias solicitudes en poco tiempo. Por favor intente de nuevo más tarde.'
+                    : 'No fue posible enviar la solicitud. Intente de nuevo en unos minutos.', 'err');
+            } finally {
+                btn.disabled = false;
+            }
+        });
     });
 
     /* 8. FONDOS (video/imagen) ADMINISTRADOS DESDE EL PANEL */
@@ -219,11 +227,23 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch { /* si falla, queda la animación por defecto */ }
     })();
 
-    /* 7. DATOS DE CONTACTO DESDE CONFIG */
+    /* 7. DATOS DE CONTACTO DESDE CONFIG (se ocultan si no están configurados) */
+    function linea(slot, nodo) {
+        document.querySelectorAll(`[data-contact="${slot}"]`).forEach(p => { p.replaceChildren(nodo.cloneNode(true)); p.hidden = false; });
+    }
     if (AVENTORIC_CONFIG.correo) {
         const a = document.createElement('a');
         a.href = 'mailto:' + AVENTORIC_CONFIG.correo; a.textContent = AVENTORIC_CONFIG.correo;
-        document.querySelector('[data-contact="correo"]').replaceChildren(a);
+        linea('correo', a);
     }
-    if (AVENTORIC_CONFIG.telefono) document.querySelector('[data-contact="telefono"]').textContent = AVENTORIC_CONFIG.telefono;
+    const wa = String(AVENTORIC_CONFIG.whatsapp || '').replace(/\D/g, '');
+    if (wa) {
+        const a = document.createElement('a');
+        a.href = 'https://wa.me/' + wa; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = 'WhatsApp comercial';
+        linea('whatsapp', a);
+        const link = document.getElementById('wa-link'), blk = document.getElementById('wa-block');
+        if (link && blk) { link.href = 'https://wa.me/' + wa; blk.hidden = false; }
+    }
+    if (AVENTORIC_CONFIG.empresa) linea('empresa', document.createTextNode(AVENTORIC_CONFIG.empresa));
 });
