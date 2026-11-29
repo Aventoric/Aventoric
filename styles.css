@@ -330,3 +330,23 @@ video:not([src]) { display: none; }
     .page-hero .navbar { margin-bottom: 2.5rem; }
 }
 @media (max-width: 560px) { .opp-grid { grid-template-columns: 1fr; } }
+
+/* Legibilidad de la portada sobre fondos claros */
+.hero-overlay { background: linear-gradient(180deg, rgba(10,12,16,.72) 0%, rgba(10,12,16,.55) 40%, rgba(10,12,16,.92) 100%), linear-gradient(90deg, rgba(10,12,16,.65) 0%, rgba(10,12,16,.25) 70%, rgba(10,12,16,0) 100%); }
+.hero-main-text { text-shadow: 0 2px 14px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); }
+.hero-main-text .eyebrow { font-size: .8rem; font-weight: 700; color: #f0cf62; }
+.hero-main-text h2 { color: #fff; font-weight: 400; font-size: clamp(2.4rem, 5.4vw, 4rem); }
+.hero-main-text h2 em { color: #f0cf62; }
+.hero-main-text p { color: #fff; font-size: 1.18rem; line-height: 1.6; }
+.hero-map-widget, .glass-card { background: rgba(10,12,16,.72); }
+.glass-card p, .scope-list { color: #f3f4f6; }
+.nav-links a { text-shadow: 0 1px 8px rgba(0,0,0,.8); font-weight: 500; }
+@media (max-width: 1100px) {
+    .hero-content-grid { grid-template-columns: 1fr; }
+    .hero-map-widget { width: 100%; max-width: 420px; }
+}
+@media (max-width: 600px) {
+    .hero-main-text h2 { font-size: 2.3rem; }
+    .hero-main-text p { font-size: 1.08rem; }
+    .hero-main-text .eyebrow { font-size: .72rem; letter-spacing: .16em; line-height: 1.5; }
+}
