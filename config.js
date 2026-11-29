@@ -14,5 +14,7 @@ window.AVENTORIC_CONFIG = {
 
     // Datos de contacto institucional (se muestran en el pie de página cuando se completan)
     correo: '',      // ej. 'contacto@aventoric.com'
-    telefono: ''     // ej. '+57 300 000 0000'
+    telefono: '',    // ej. '+57 300 000 0000'
+    whatsapp: '',    // solo dígitos con indicativo de país, ej. '573001234567' (activa el botón WHATSAPP COMERCIAL)
+    empresa: ''      // información empresarial para el pie (razón social, NIT, ciudad)
 };
