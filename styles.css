@@ -259,3 +259,74 @@ a { color: inherit; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 video:not([src]) { display: none; }
 [data-fondo].con-imagen { background-image: var(--fondo-img); background-size: cover; background-position: center; }
+
+/* ===== Reestructuración según guion ===== */
+.section-header p + p { margin-top: .9rem; }
+.hero-main-text p + p { margin-top: .9rem; }
+
+/* Oportunidades que gestionamos */
+.opp-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1.2rem; max-width: 1300px; margin: 0 auto; }
+.opp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1.6rem; transition: var(--transition-smooth); }
+.opp-card:hover { transform: translateY(-4px); border-color: var(--color-accent); box-shadow: 0 12px 28px rgba(10,12,16,.08); }
+.opp-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem; }
+.opp-head .card-num { margin: 0; }
+.opp-head svg { width: 34px; height: 34px; fill: none; stroke: #9a7b14; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.opp-card h3 { font-size: 1.25rem; line-height: 1.2; margin-bottom: .6rem; }
+.opp-card p { color: #4b5563; font-size: .92rem; }
+
+/* Comercio: carrusel bajo el bloque dividido */
+.carousel-only { padding-top: 3rem; padding-bottom: 3rem; }
+
+/* Cierre con dos botones */
+.fullscreen-cta .cta-content { max-width: 760px; }
+.fullscreen-cta .cta-content p { margin-bottom: 1.1rem; }
+.fullscreen-cta .hero-actions { margin-top: 1.6rem; }
+
+/* Pie: sello en la primera columna */
+.footer-col .seal { margin-top: 1rem; }
+
+/* Páginas interiores */
+.page-hero { position: relative; isolation: isolate; padding: 2rem 5% 4.5rem; background: var(--color-bg-dark); color: var(--color-text-light); overflow: hidden; }
+.page-hero .hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.page-hero .navbar { margin-bottom: 4rem; }
+.page-hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); font-weight: 300; line-height: 1.1; max-width: 900px; margin: .6rem 0 1rem; }
+.page-hero h1 em { color: var(--color-accent); font-style: normal; }
+.page-hero p { max-width: 760px; color: #cbd5e1; font-size: 1.1rem; }
+.page-hero p + p { margin-top: .9rem; }
+
+.about-list { max-width: 900px; margin: 0 auto; display: grid; gap: 2.4rem; }
+.about-item { border-top: 2px solid var(--color-accent); padding-top: 1.2rem; }
+.about-item h2 { font-size: 1.7rem; margin-bottom: .6rem; }
+.about-item p { color: #374151; }
+.about-item p + p { margin-top: .7rem; }
+.about-item ul { margin: .6rem 0 0 1.1rem; color: #374151; }
+.about-item li { margin-bottom: .3rem; }
+.about-cta { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; margin-top: 3rem; }
+.about-cta .btn-secondary { background: #e5e7eb; color: var(--color-bg-dark); border-color: #d1d5db; }
+
+/* Contacto: dos opciones */
+.contact-wrap { max-width: 900px; margin: 0 auto; }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.6rem; }
+.choice button { text-align: left; background: rgba(255,255,255,.04); border: 1px solid var(--glass-border); border-radius: 12px; padding: 1.2rem 1.3rem; color: #e5e7eb; font: inherit; cursor: pointer; transition: var(--transition-smooth); }
+.choice button b { display: block; color: var(--color-accent); font-family: var(--font-display); font-size: 1.05rem; margin-bottom: .25rem; }
+.choice button span { font-size: .88rem; color: #cbd5e1; }
+.choice button[aria-pressed="true"] { border-color: var(--color-accent); background: rgba(212,175,55,.1); }
+.form-panel[hidden] { display: none; }
+.form-panel h3 { color: #fff; font-size: 1.5rem; font-weight: 300; margin-bottom: 1rem; }
+.request-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.request-form .hint { font-weight: 400; font-size: .78rem; color: #94a3b8; }
+.form-status { font-size: .9rem; min-height: 1.2em; }
+.form-status.ok { color: #86efac; }
+.form-status.err { color: #fca5a5; }
+.wa-block { margin-top: 2rem; padding: 1.6rem; border: 1px solid var(--glass-border); border-radius: 12px; background: rgba(255,255,255,.04); text-align: center; }
+.wa-block h3 { color: #fff; font-size: 1.3rem; font-weight: 300; margin-bottom: .5rem; }
+.wa-block p { color: #cbd5e1; margin-bottom: 1.1rem; }
+.wa-block[hidden] { display: none; }
+.contact-section { padding-top: 4rem; }
+
+@media (max-width: 1100px) { .opp-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 900px) {
+    .choice, .request-form .row { grid-template-columns: 1fr; }
+    .page-hero .navbar { margin-bottom: 2.5rem; }
+}
+@media (max-width: 560px) { .opp-grid { grid-template-columns: 1fr; } }
