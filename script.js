@@ -7,19 +7,35 @@ const AVENTORIC_CONFIG = window.AVENTORIC_CONFIG || {};
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    /* 1. PRELOADER (solo en la portada) */
+    /* 1. PRELOADER (solo en la portada): barra de 15 s; se muestra completo una vez por sesión de navegación */
+    const INTRO_MS = 15000;
     const preloader = document.getElementById('preloader');
     const loadingBar = document.getElementById('loading-bar');
     if (preloader && loadingBar) {
-        let progress = 0;
-        const interval = setInterval(() => {
-            progress += 25;
-            loadingBar.style.width = `${progress}%`;
-            if (progress >= 100) {
-                clearInterval(interval);
-                setTimeout(() => preloader.classList.add('hidden'), 300);
-            }
-        }, 200);
+        let visto = false;
+        try { visto = sessionStorage.getItem('aventoric_intro') === '1'; } catch { /* sin almacenamiento: se muestra siempre */ }
+        if (visto) {
+            preloader.classList.add('hidden');
+        } else {
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                loadingBar.style.transition = `width ${INTRO_MS}ms linear`;
+                loadingBar.style.width = '100%';
+            }));
+            setTimeout(() => {
+                preloader.classList.add('hidden');
+                try { sessionStorage.setItem('aventoric_intro', '1'); } catch { /* ignorar */ }
+            }, INTRO_MS + 300);
+        }
+    }
+
+    /* 1b. TARJETA INTERACTIVA DE LA PORTADA: el brillo sigue al cursor */
+    const heroCta = document.getElementById('hero-cta');
+    if (heroCta) {
+        heroCta.addEventListener('pointermove', e => {
+            const r = heroCta.getBoundingClientRect();
+            heroCta.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            heroCta.style.setProperty('--my', `${e.clientY - r.top}px`);
+        });
     }
 
     /* 2. CARRUSELES */
@@ -214,7 +230,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!sec) return;
                 const url = `${AVENTORIC_CONFIG.supabaseUrl}/storage/v1/object/public/fondos/${encodeURIComponent(f.ruta)}`;
                 const canvas = sec.querySelector('canvas'), video = sec.querySelector('video');
-                if (f.tipo === 'video' && video) {
+                if (f.tipo === 'video' && video && sec.classList.contains('team-card')) {
+                    // Tarjetas del ecosistema: el video se descarga y reproduce solo cuando la tarjeta es visible
+                    video.muted = true;
+                    video.addEventListener('loadeddata', () => sec.classList.add('con-video'), { once: true });
+                    if ('IntersectionObserver' in window) {
+                        new IntersectionObserver(([e]) => {
+                            if (e.isIntersecting) {
+                                if (!video.getAttribute('src')) video.src = url;
+                                video.play().catch(() => {});
+                            } else { video.pause(); }
+                        }, { threshold: 0.25 }).observe(sec);
+                    } else { video.src = url; video.play().catch(() => {}); }
+                } else if (f.tipo === 'video' && video) {
                     video.muted = true; video.src = url;
                     video.addEventListener('loadeddata', () => { if (canvas) canvas.style.display = 'none'; video.play().catch(() => {}); }, { once: true });
                 } else if (f.tipo === 'imagen') {
