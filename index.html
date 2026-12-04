@@ -14,12 +14,15 @@
 <body>
 
     <!-- CAPA 0: PRELOADER -->
-    <div id="preloader" class="preloader">
+    <div id="preloader" class="preloader" data-fondo="entrada">
+        <video autoplay muted loop playsinline class="bg-video" aria-hidden="true"></video>
+        <div class="preloader-overlay"></div>
         <div class="preloader-content">
             <h1 class="brand-title">AVENTORIC</h1>
             <p class="brand-subtitle">COMERCIO, TECNOLOGÍA Y OPORTUNIDADES</p>
             <div class="loading-bar-container"><div id="loading-bar" class="loading-bar"></div></div>
         </div>
+        <p class="preloader-seal">PART OF THE EPOCH GENTRY GROUP ECOSYSTEM</p>
     </div>
 
     <!-- 1. PORTADA -->
@@ -64,6 +67,21 @@
                 </ul>
                 <span class="map-label">De lo local a lo global</span>
             </aside>
+        </div>
+
+        <div class="hero-cta-slot">
+            <a href="contacto.html" class="hero-cta-card" id="hero-cta">
+                <span class="hero-cta-glow" aria-hidden="true"></span>
+                <div class="hero-cta-text">
+                    <span class="hero-cta-eyebrow"><i class="dot"></i>Contacto comercial</span>
+                    <h3>¿Necesitas conseguir algo o tienes algo que ofrecer?</h3>
+                    <p>Elige tu perfil y cuéntanos tu caso en un formulario breve.</p>
+                </div>
+                <div class="hero-cta-side">
+                    <span class="hero-cta-chips"><span>Soy cliente</span><span>Soy proveedor</span></span>
+                    <span class="hero-cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+                </div>
+            </a>
         </div>
 
         <div class="hero-bottom-cards">
@@ -297,13 +315,13 @@
             <div class="carousel-wrapper">
                 <button class="carousel-btn prev" data-target="carousel-3" aria-label="Anterior">&#10094;</button>
                 <div id="carousel-3" class="carousel-track team-cards">
-                    <div class="team-card"><h4>Fabricantes y marcas</h4><p>Titulares de marcas que buscan ampliar ventas o cobertura.</p></div>
-                    <div class="team-card"><h4>Proveedores y comercializadoras</h4><p>Empresas que requieren nuevos canales, compradores o aliados.</p></div>
-                    <div class="team-card"><h4>Compradores empresariales</h4><p>Distribuidores, mayoristas, minoristas y organizaciones demandantes.</p></div>
-                    <div class="team-card"><h4>Empresas en crecimiento</h4><p>Pequeñas, medianas y grandes que necesitan fortalecer su gestión comercial.</p></div>
-                    <div class="team-card"><h4>Servicios especializados</h4><p>Prestadores profesionales, técnicos y empresariales.</p></div>
-                    <div class="team-card"><h4>Aliados estratégicos</h4><p>Logísticos, tecnológicos, financieros, institucionales y operadores de comercio.</p></div>
-                    <div class="team-card"><h4>Emprendimientos</h4><p>Proyectos con oferta validable y potencial de crecimiento.</p></div>
+                    <div class="team-card" data-fondo="eco1"><video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video><h4>Fabricantes y marcas</h4><p>Titulares de marcas que buscan ampliar ventas o cobertura.</p></div>
+                    <div class="team-card" data-fondo="eco2"><video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video><h4>Proveedores y comercializadoras</h4><p>Empresas que requieren nuevos canales, compradores o aliados.</p></div>
+                    <div class="team-card" data-fondo="eco3"><video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video><h4>Compradores empresariales</h4><p>Distribuidores, mayoristas, minoristas y organizaciones demandantes.</p></div>
+                    <div class="team-card" data-fondo="eco4"><video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video><h4>Empresas en crecimiento</h4><p>Pequeñas, medianas y grandes que necesitan fortalecer su gestión comercial.</p></div>
+                    <div class="team-card" data-fondo="eco5"><video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video><h4>Servicios especializados</h4><p>Prestadores profesionales, técnicos y empresariales.</p></div>
+                    <div class="team-card" data-fondo="eco6"><video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video><h4>Aliados estratégicos</h4><p>Logísticos, tecnológicos, financieros, institucionales y operadores de comercio.</p></div>
+                    <div class="team-card" data-fondo="eco7"><video muted loop playsinline preload="none" class="bg-video" aria-hidden="true"></video><h4>Emprendimientos</h4><p>Proyectos con oferta validable y potencial de crecimiento.</p></div>
                 </div>
                 <button class="carousel-btn next" data-target="carousel-3" aria-label="Siguiente">&#10095;</button>
             </div>
