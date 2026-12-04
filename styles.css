@@ -350,3 +350,15 @@ video:not([src]) { display: none; }
     .hero-main-text p { font-size: 1.08rem; }
     .hero-main-text .eyebrow { font-size: .72rem; letter-spacing: .16em; line-height: 1.5; }
 }
+
+/* Nuestra empresa: ficha, listas, sectores y etapas */
+.ficha { display: grid; grid-template-columns: 140px 1fr; gap: .6rem 1.2rem; margin-top: 1rem; padding: 1.2rem 1.4rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; font-size: .95rem; }
+.ficha dt { color: #9a7b14; font-weight: 600; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; padding-top: .15rem; }
+.ficha dd { color: #1f2937; }
+.two-col-list { list-style: none; margin: .6rem 0 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.6rem; }
+.chips { list-style: none; margin: 1rem 0 0 !important; display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips li { margin: 0 !important; padding: .4rem .85rem; border: 1px solid #d6c27a; border-radius: 999px; background: #fffaf0; color: #5b4a0c; font-size: .85rem; }
+.stages { margin: .8rem 0 .8rem 1.3rem; color: #374151; }
+.stages li { margin-bottom: .45rem; padding-left: .3rem; }
+.seal-line { margin-top: .8rem; letter-spacing: .18em; font-size: .78rem; color: #9a7b14; font-weight: 600; }
+@media (max-width: 700px) { .ficha { grid-template-columns: 1fr; gap: .1rem; } .ficha dd { margin-bottom: .6rem; } .two-col-list { grid-template-columns: 1fr; } }
