@@ -14,11 +14,19 @@
     const ETIQ = { nueva: 'Nueva', analisis: 'En análisis', conexion: 'Conexión', propuesta: 'Propuesta', negociacion: 'Negociación', acuerdo: 'Acuerdo', seguimiento: 'Seguimiento', descartada: 'Descartada' };
     const PRIO = { baja: 'Baja', media: 'Media', alta: 'Alta' };
     const SLOTS = {
+        entrada: ['Pantalla de entrada (barra de carga)', 'Video o imagen detrás de la barra de carga de 15 segundos.'],
         hero: ['Portada (inicio)', 'Fondo de la primera pantalla del sitio.'],
         comercio: ['Sección «Comercio que abre oportunidades»', 'Fondo del primer bloque dividido.'],
         tecnologia: ['Sección «Tecnología que conecta y escala»', 'Fondo del segundo bloque dividido.'],
         banner: ['Banner «De la oportunidad al acuerdo»', 'Fondo del banner con tarjetas.'],
-        cierre: ['Cierre de página', 'Fondo de la llamada final a la acción.']
+        cierre: ['Cierre de página', 'Fondo de la llamada final a la acción.'],
+        eco1: ['Ecosistema · Fabricantes y marcas', 'Video o imagen dentro de la tarjeta (formato casi cuadrado o vertical).'],
+        eco2: ['Ecosistema · Proveedores y comercializadoras', 'Video o imagen dentro de la tarjeta (formato casi cuadrado o vertical).'],
+        eco3: ['Ecosistema · Compradores empresariales', 'Video o imagen dentro de la tarjeta (formato casi cuadrado o vertical).'],
+        eco4: ['Ecosistema · Empresas en crecimiento', 'Video o imagen dentro de la tarjeta (formato casi cuadrado o vertical).'],
+        eco5: ['Ecosistema · Servicios especializados', 'Video o imagen dentro de la tarjeta (formato casi cuadrado o vertical).'],
+        eco6: ['Ecosistema · Aliados estratégicos', 'Video o imagen dentro de la tarjeta (formato casi cuadrado o vertical).'],
+        eco7: ['Ecosistema · Emprendimientos', 'Video o imagen dentro de la tarjeta (formato casi cuadrado o vertical).']
     };
     const SELECT = 'select=*,notas(id,creada,tipo,texto)&order=creada.desc&limit=2000';
     const SESSION_KEY = 'aventoric_admin_session';
