@@ -421,3 +421,50 @@ video:not([src]) { display: none; }
 #ecosistema .team-card.con-video::after, #ecosistema .team-card.con-imagen::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(10,12,16,.72) 0%, rgba(10,12,16,.25) 45%, rgba(10,12,16,.78) 100%); }
 #ecosistema .team-card.con-video h4, #ecosistema .team-card.con-imagen h4 { color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
 #ecosistema .team-card.con-video p, #ecosistema .team-card.con-imagen p { color: #f3f4f6; text-shadow: 0 1px 8px rgba(0,0,0,.7); margin-top: auto; }
+
+/* ===== Vidrio ahumado azul petróleo (glassmorphism) ===== */
+:root {
+    --vidrio-bg: linear-gradient(145deg, rgba(16,84,98,.46) 0%, rgba(8,46,58,.34) 100%);
+    --vidrio-borde: rgba(140,214,224,.30);
+    --vidrio-sombra: 0 14px 38px rgba(0,22,30,.5), inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.04);
+}
+.glass-card, .hero-map-widget, .hero-cta-card, .panel, .interactive-card {
+    background: var(--vidrio-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid var(--vidrio-borde);
+    box-shadow: var(--vidrio-sombra);
+}
+.glass-card:hover, .interactive-card:hover, .hero-cta-card:hover, .hero-cta-card:focus-visible {
+    border-color: rgba(212,175,55,.7);
+    box-shadow: 0 20px 48px rgba(0,22,30,.6), inset 0 1px 0 rgba(255,255,255,.28), 0 0 0 1px rgba(212,175,55,.35);
+}
+.panel-list li { border-top-color: rgba(140,214,224,.22); }
+.hero-cta-chips span { border-color: rgba(140,214,224,.4); background: rgba(255,255,255,.08); }
+
+/* ===== Tarjeta de la portada en formato vertical (columna izquierda) ===== */
+.hero-cta-slot { align-items: flex-start; justify-content: flex-start; padding-bottom: 2.2rem; }
+.hero-cta-card { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.4rem; width: min(340px, 100%); min-height: 280px; max-height: none; padding: 1.8rem 1.6rem; }
+.hero-cta-text h3 { font-size: clamp(1.4rem, 2vw, 1.75rem); }
+.hero-cta-side { width: 100%; justify-content: space-between; align-items: flex-end; gap: 1rem; }
+.hero-cta-chips { flex-direction: column; align-items: flex-start; }
+@media (max-width: 760px) { .hero-cta-card { width: min(340px, 100%); } .hero-cta-chips { flex-direction: column; flex-wrap: nowrap; } }
+
+/* ===== Etapas del proceso: neumorphism ===== */
+.process { background: #f1efe9; --neu-dark: #d3cfc2; --neu-light: #ffffff; padding-top: 5rem; padding-bottom: 5rem; }
+.steps { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 2rem; max-width: 1200px; padding: .5rem; }
+.steps li { border: 0; padding: 1.5rem 1.4rem 1.6rem; border-radius: 20px; background: linear-gradient(145deg, #f7f5f0, #ebe8e0); box-shadow: 9px 9px 20px var(--neu-dark), -9px -9px 20px var(--neu-light); transition: transform .35s cubic-bezier(.16,1,.3,1), box-shadow .35s ease; }
+.steps li::before { display: none; }
+.steps li:hover { transform: translateY(-5px); box-shadow: 13px 15px 28px var(--neu-dark), -11px -11px 24px var(--neu-light); }
+.steps li:active { transform: translateY(0); box-shadow: inset 5px 5px 12px var(--neu-dark), inset -5px -5px 12px var(--neu-light); }
+.steps b { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: .9rem; border-radius: 50%; font-size: 1rem; color: #a98414; background: linear-gradient(145deg, #e9e6dd, #f8f6f1); box-shadow: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light); }
+.steps h4 { font-size: 1.1rem; color: #1f2430; margin-bottom: .3rem; }
+.steps p { font-size: .88rem; color: #5b6270; }
+@media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.4rem; } }
+.hero-cta-card { min-height: 0; padding: 1.4rem 1.4rem; gap: 1rem; }
+.hero-cta-text h3 { font-size: clamp(1.25rem, 1.7vw, 1.5rem); }
+.hero-cta-text p { font-size: .92rem; }
+.hero-cta-eyebrow { margin-bottom: .45rem; }
+.hero-cta-chips { flex-direction: row; flex-wrap: wrap; }
+.hero-cta-arrow { width: 48px; height: 48px; }
+.hero-cta-slot { min-height: 0; padding-bottom: 1.6rem; }
